@@ -260,7 +260,7 @@ def set_startup_enabled(
     if not IS_WINDOWS:
         return False
     try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_REG_PATH, 0, winreg.KEY_SET_VALUE) as key:
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_REG_PATH, 0, winreg.KEY_SET_VALUE) as key:
             if enabled:
                 cmd = command or get_default_startup_command()
                 winreg.SetValueEx(key, app_name, 0, winreg.REG_SZ, cmd)
