@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parent
 ASSETS_DIR = ROOT / "assets"
 ICON_PATH = ASSETS_DIR / "networkoverlap.ico"
 DIST_EXE = ROOT / "dist" / "NetworkOverlap.exe"
+ISS_SCRIPT = ROOT / "installer" / "NetworkOverlap.iss"
+APP_VERSION = "1.1.0"
 
 
 def generate_ico(output_path: Path) -> Path:
@@ -152,16 +154,58 @@ def build_executable() -> Path:
     return DIST_EXE
 
 
+def find_iscc() -> Path | None:
+    """Locate Inno Setup compiler (ISCC.exe) on PATH or standard install locations."""
+    import shutil
+
+    on_path = shutil.which("ISCC.exe") or shutil.which("iscc")
+    if on_path:
+        return Path(on_path)
+    candidates = [
+        Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe",
+        Path(os.environ.get("ProgramFiles(x86)", "")) / "Inno Setup 6" / "ISCC.exe",
+        Path(os.environ.get("ProgramFiles", "")) / "Inno Setup 6" / "ISCC.exe",
+    ]
+    for cand in candidates:
+        if cand.exists():
+            return cand
+    return None
+
+
+def build_installer(version: str = APP_VERSION) -> Path:
+    """Compile the Windows Setup Wizard EXE using Inno Setup 6."""
+    if not DIST_EXE.exists():
+        raise FileNotFoundError(f"Cannot build installer; build {DIST_EXE} first.")
+    iscc = find_iscc()
+    if iscc is None:
+        raise RuntimeError(
+            "Inno Setup 6 (ISCC.exe) not found. Install via: winget install JRSoftware.InnoSetup"
+        )
+    cmd = [str(iscc), f"/DMyAppVersion={version}", str(ISS_SCRIPT)]
+    print(f"Running Inno Setup: {' '.join(cmd)}")
+    subprocess.run(cmd, cwd=str(ROOT), check=True)
+    setup_exe = ROOT / "dist" / f"NetworkOverlap-Setup-{version}.exe"
+    if not setup_exe.exists():
+        raise FileNotFoundError(f"Expected installer not found at {setup_exe}")
+    size_mb = setup_exe.stat().st_size / (1024 * 1024)
+    print(f"Built installer: {setup_exe} ({size_mb:.1f} MB)")
+    return setup_exe
+
+
 if __name__ == "__main__":
     import argparse
     from win32_utils import get_startup_command, set_startup_enabled
 
-    parser = argparse.ArgumentParser(description="Build NetworkOverlap.exe and optionally register on startup.")
+    parser = argparse.ArgumentParser(description="Build NetworkOverlap.exe and optional Windows Setup installer.")
     parser.add_argument("--register-startup", action="store_true", help="Register dist/NetworkOverlap.exe on Windows startup.")
-    parser.add_argument("--skip-build", action="store_true", help="Skip PyInstaller build (use with --register-startup).")
+    parser.add_argument("--skip-build", action="store_true", help="Skip PyInstaller build.")
+    parser.add_argument("--installer", action="store_true", help="Also build Windows Setup wizard EXE via Inno Setup.")
+    parser.add_argument("--version", default=APP_VERSION, help=f"Version string for installer (default: {APP_VERSION}).")
     args = parser.parse_args()
 
     exe_path = DIST_EXE if args.skip_build else build_executable()
+    if args.installer:
+        build_installer(version=args.version)
     if args.register_startup:
         if not exe_path.exists():
             raise FileNotFoundError(f"Executable not found: {exe_path}")

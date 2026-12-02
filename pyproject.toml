@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "networkoverlap"
-version = "1.0.0"
+version = "1.1.0"
 description = "Always-on-top Windows desktop overlay displaying real-time network speed, latency, Wi-Fi signal, and adapter telemetry."
 readme = "README.md"
 license = { text = "MIT" }

@@ -31,21 +31,42 @@ jobs:
       - name: Run test suite
         run: python test_monitor.py
 
-      - name: Build NetworkOverlap.exe
-        run: python build_exe.py
-
-      - name: Generate SHA256 checksum
+      - name: Determine release version
+        id: ver
         shell: pwsh
         run: |
-          $hash = (Get-FileHash -Path dist\NetworkOverlap.exe -Algorithm SHA256).Hash.ToLower()
-          "$hash  NetworkOverlap.exe" | Out-File -FilePath dist\SHA256SUMS.txt -Encoding ascii
+          if ("${{ github.ref }}".StartsWith("refs/tags/v")) {
+            $v = "${{ github.ref_name }}".TrimStart("v")
+          } else {
+            $v = "1.1.0"
+          }
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Building version: $v"
+
+      - name: Build NetworkOverlap.exe & Windows Setup Installer
+        run: python build_exe.py --installer --version ${{ steps.ver.outputs.version }}
+
+      - name: Generate SHA256 checksums
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $files = @(
+            "dist\NetworkOverlap-Setup-$v.exe",
+            "dist\NetworkOverlap.exe"
+          )
+          $lines = foreach ($f in $files) {
+            $hash = (Get-FileHash -Path $f -Algorithm SHA256).Hash.ToLower()
+            "$hash  $(Split-Path $f -Leaf)"
+          }
+          $lines | Out-File -FilePath dist\SHA256SUMS.txt -Encoding ascii
           Get-Content dist\SHA256SUMS.txt
 
-      - name: Upload build artifact
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: NetworkOverlap-Windows-x64
           path: |
+            dist/NetworkOverlap-Setup-*.exe
             dist/NetworkOverlap.exe
             dist/SHA256SUMS.txt
 
@@ -55,5 +76,6 @@ jobs:
         with:
           generate_release_notes: true
           files: |
+            dist/NetworkOverlap-Setup-*.exe
             dist/NetworkOverlap.exe
             dist/SHA256SUMS.txt

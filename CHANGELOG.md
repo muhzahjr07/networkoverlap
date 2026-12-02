@@ -2,6 +2,16 @@
 
 All notable changes to **NetworkOverlap** will be documented in this file.
 
+## [1.1.0] - 2026-12-02
+
+### Added
+- Native Windows Setup Wizard installer (`installer/NetworkOverlap.iss` → `NetworkOverlap-Setup-1.1.0.exe`) built with Inno Setup 6:
+  - Per-user (no admin required) or system-wide installation with Start Menu & optional Desktop shortcuts.
+  - Built-in **Run on Windows Startup** checkbox during installation, with automatic registry cleanup on uninstall.
+  - Registered in Windows **Installed Apps** (Add/Remove Programs) with clean uninstaller and running-instance detection (`AppMutex`).
+  - Supports silent deployment (`/VERYSILENT /NORESTART`) across multiple PCs.
+- Added `--installer` and `--version` flags to `build_exe.py` and automated Setup `.exe` publishing in GitHub Releases CI.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added

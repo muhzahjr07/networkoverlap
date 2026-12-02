@@ -45,13 +45,22 @@
 
 ## Installation
 
-### Option 1: Standalone Windows Executable (Recommended)
+### Option 1: Windows Setup Installer (Recommended for Any PC)
+
+1. Download **`NetworkOverlap-Setup-1.1.0.exe`** from the [Latest Release](https://github.com/muhzahjr07/networkoverlap/releases/latest).
+2. Run the Setup Wizard — installs cleanly for your user account (no admin required) or system-wide, creates Start Menu / optional Desktop shortcuts, optionally enables **Run on Windows Startup**, and registers a standard uninstaller in Windows **Installed Apps**.
+3. For silent deployment across multiple PCs:
+   ```powershell
+   NetworkOverlap-Setup-1.1.0.exe /VERYSILENT /NORESTART
+   ```
+
+### Option 2: Portable Standalone Executable (No Install)
 
 1. Download **`NetworkOverlap.exe`** from the [Latest Release](https://github.com/muhzahjr07/networkoverlap/releases/latest).
 2. Double-click `NetworkOverlap.exe` to launch immediately (no Python installation required).
 3. Right-click the overlay or system tray icon and check **Run on Windows Startup** to launch automatically on sign-in.
 
-### Option 2: Run from Source
+### Option 3: Run from Source
 
 ```powershell
 git clone https://github.com/muhzahjr07/networkoverlap.git
@@ -62,16 +71,17 @@ python app.py
 
 Or double-click `launch.bat` to run silently via `pythonw.exe` without a terminal window.
 
-### Option 3: Build Your Own `.exe`
+### Option 4: Build Executable & Windows Setup Installer Locally
 
 ```powershell
 pip install -r requirements.txt pyinstaller pillow
-python build_exe.py --register-startup
+winget install JRSoftware.InnoSetup
+python build_exe.py --installer --register-startup
 ```
 
-This generates the multi-resolution icon (`assets/networkoverlap.ico`), packages `dist/NetworkOverlap.exe`, and registers it for Windows startup.
+This generates the multi-resolution icon (`assets/networkoverlap.ico`), builds `dist/NetworkOverlap.exe`, compiles `dist/NetworkOverlap-Setup-1.1.0.exe` via [installer/NetworkOverlap.iss](installer/NetworkOverlap.iss), and registers startup.
 
-### Option 4: Headless Container Telemetry (GHCR Package)
+### Option 5: Headless Container Telemetry (GHCR Package)
 
 ```bash
 docker run --rm --net=host ghcr.io/muhzahjr07/networkoverlap:latest
@@ -102,7 +112,8 @@ networkoverlap/
 ├── win32_utils.py             # Win32 HWND_TOPMOST, click-through, hotkeys, ICMP, startup
 ├── settings.py                # Persistent JSON config (%APPDATA% when frozen)
 ├── cli.py                     # Cross-platform terminal telemetry runner (for CLI / Docker)
-├── build_exe.py               # Icon generator + PyInstaller standalone EXE builder
+├── build_exe.py               # Icon generator, PyInstaller EXE & Inno Setup builder
+├── installer/NetworkOverlap.iss # Windows Setup Wizard script (Inno Setup 6)
 ├── test_monitor.py            # Automated unit & offscreen UI render tests
 ├── launch.bat                 # Silent Windows launcher (pythonw)
 ├── docs/                      # GitHub Pages landing page & screenshots
