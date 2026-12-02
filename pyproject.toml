@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "networkoverlap"
+version = "1.0.0"
+description = "Always-on-top Windows desktop overlay displaying real-time network speed, latency, Wi-Fi signal, and adapter telemetry."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Muhammad Zaharan", email = "frm.zaharan.jr@gmail.com" },
+]
+keywords = [
+    "windows",
+    "network-monitor",
+    "desktop-overlay",
+    "hud",
+    "pyside6",
+    "bandwidth-monitor",
+    "always-on-top",
+]
+dependencies = [
+    "PySide6>=6.7.0",
+    "psutil>=6.0.0",
+]
+
+[project.urls]
+Homepage = "https://muhzahjr07.github.io/networkoverlap/"
+Repository = "https://github.com/muhzahjr07/networkoverlap"
+Issues = "https://github.com/muhzahjr07/networkoverlap/issues"
+Releases = "https://github.com/muhzahjr07/networkoverlap/releases"

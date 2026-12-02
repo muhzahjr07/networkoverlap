@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetworkOverlap — Always-On-Top Real-Time Network HUD for Windows</title>
+  <meta name="description" content="Lightweight, always-on-top Windows desktop overlay displaying real-time download/upload speed, dual-trace sparklines, ICMP ping, jitter, Wi-Fi signal, and adapter telemetry." />
+  <style>
+    :root {
+      --bg: #070c17;
+      --surface: rgba(15, 23, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --violet: #a855f7;
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 10%, rgba(56, 189, 248, 0.14), transparent 38%),
+                  radial-gradient(circle at 80% 18%, rgba(168, 85, 247, 0.13), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 0; border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; color: var(--text); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); }
+    nav { display: flex; gap: 20px; font-size: 0.95rem; }
+    nav a { color: var(--muted); }
+    nav a:hover { color: var(--text); text-decoration: none; }
+
+    .hero { text-align: center; padding: 64px 0 40px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--cyan); font-size: 0.82rem; font-weight: 600;
+      padding: 5px 14px; border-radius: 999px; margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(2.1rem, 4.5vw, 3.2rem); line-height: 1.15; font-weight: 800;
+      letter-spacing: -0.02em; margin-bottom: 16px;
+      background: linear-gradient(135deg, #f8fafc 30%, #38bdf8 70%, #c084fc 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .subtitle { max-width: 650px; margin: 0 auto 28px; color: var(--muted); font-size: 1.08rem; }
+    .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-bottom: 42px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 24px; border-radius: 10px; font-weight: 600; font-size: 0.98rem;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff;
+      box-shadow: 0 8px 28px rgba(14, 165, 233, 0.32);
+    }
+    .btn-secondary {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    }
+    .showcase {
+      border-radius: 16px; overflow: hidden; border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); background: #080d18;
+    }
+    .showcase img { width: 100%; height: auto; display: block; }
+
+    section { padding: 56px 0; }
+    h2 { font-size: 1.65rem; font-weight: 700; margin-bottom: 24px; text-align: center; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px;
+    }
+    .card h3 { font-size: 1.05rem; margin-bottom: 8px; color: #f8fafc; }
+    .card p { font-size: 0.93rem; color: var(--muted); }
+    .tag { display: inline-block; font-size: 0.75rem; font-weight: 700; color: var(--cyan); margin-bottom: 8px; letter-spacing: 0.05em; text-transform: uppercase; }
+
+    .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; align-items: center; }
+    .mode-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; text-align: center; }
+    .mode-box img { max-width: 100%; height: auto; margin: 16px auto 0; display: block; border-radius: 10px; }
+
+    pre {
+      background: #0b1120; border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px 20px; overflow-x: auto; font-family: Consolas, monospace; font-size: 0.9rem; color: #e2e8f0;
+    }
+    footer {
+      border-top: 1px solid var(--border); padding: 28px 0; text-align: center;
+      color: var(--muted); font-size: 0.88rem; margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand"><span class="dot"></span> NetworkOverlap</div>
+      <nav>
+        <a href="#features">Features</a>
+        <a href="#modes">HUD Modes</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/muhzahjr07/networkoverlap" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </header>
+
+    <div class="hero">
+      <div class="pill">Windows 10 / 11 &middot; Standalone .EXE &middot; Always-On-Top HUD</div>
+      <h1>Real-Time Network Telemetry,<br />Always Above Every Window</h1>
+      <p class="subtitle">
+        A sleek, frameless translucent Windows overlay showing live download &amp; upload throughput,
+        60-second sparklines, native ICMP latency &amp; jitter, Wi-Fi signal strength, IP, and session totals — without stealing focus.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/muhzahjr07/networkoverlap/releases/latest">Download NetworkOverlap.exe</a>
+        <a class="btn btn-secondary" href="https://github.com/muhzahjr07/networkoverlap">View Source on GitHub</a>
+      </div>
+      <div class="showcase">
+        <img src="screenshots/hero-showcase.png" alt="NetworkOverlap Expanded HUD and Compact Bar preview" />
+      </div>
+    </div>
+
+    <section id="features">
+      <h2>Built for Zero-Friction Visibility</h2>
+      <div class="grid">
+        <div class="card">
+          <div class="tag">Win32 Topmost</div>
+          <h3>Always On Top, Zero Focus Steal</h3>
+          <p>Enforced via native <code>SetWindowPos(HWND_TOPMOST, SWP_NOACTIVATE)</code> so it floats above apps while never interrupting typing or fullscreen workflows.</p>
+        </div>
+        <div class="card">
+          <div class="tag">Ghost Mode</div>
+          <h3>Click-Through Overlay</h3>
+          <p>Enable Click-Through via the tray menu or <code>Ctrl+Alt+Shift+T</code> to let mouse clicks pass straight through the HUD to windows beneath it.</p>
+        </div>
+        <div class="card">
+          <div class="tag">Native Telemetry</div>
+          <h3>Live Speeds, Ping &amp; Sparklines</h3>
+          <p>Smooth dual-trace cyan/violet throughput graph, peak tracking, native Windows <code>IcmpSendEcho</code> latency &amp; jitter, Wi-Fi SSID/signal, link speed, and session totals.</p>
+        </div>
+        <div class="card">
+          <div class="tag">Auto-Start</div>
+          <h3>Run on Windows Startup</h3>
+          <p>Toggle automatic sign-in launch right from the system tray menu, backed by a single-instance lock so duplicates never spawn.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="modes">
+      <h2>Two Adaptive Display Modes</h2>
+      <div class="modes">
+        <div class="mode-box">
+          <h3>Expanded HUD</h3>
+          <p style="color: var(--muted); font-size: 0.92rem;">Full telemetry panel with dual speed cards, 60s rolling graph, adapter, IP, link speed, ping/jitter, and session counters.</p>
+          <img src="screenshots/expanded-hud.png" alt="Expanded HUD mode" />
+        </div>
+        <div class="mode-box">
+          <h3>Compact Floating Bar</h3>
+          <p style="color: var(--muted); font-size: 0.92rem;">Double-click anywhere on the overlay to collapse into an ultra-slim live pill with speeds, mini sparkline, and ping.</p>
+          <img src="screenshots/compact-bar.png" alt="Compact Bar mode" />
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2>Quick Start</h2>
+      <pre><code># Option 1: Download standalone NetworkOverlap.exe from GitHub Releases (no Python needed)
+
+# Option 2: Run or build from source
+git clone https://github.com/muhzahjr07/networkoverlap.git
+cd networkoverlap
+pip install -r requirements.txt
+python app.py
+
+# Build standalone EXE &amp; register on Windows startup
+python build_exe.py --register-startup</code></pre>
+    </section>
+
+    <footer>
+      Built by <a href="https://github.com/muhzahjr07">Muhammad Zaharan</a> &middot; MIT License &middot;
+      <a href="https://github.com/muhzahjr07/networkoverlap/releases">Releases</a>
+    </footer>
+  </div>
+</body>
+</html>

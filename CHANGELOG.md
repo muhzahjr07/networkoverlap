@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to **NetworkOverlap** will be documented in this file.
+
+## [1.0.0] - 2026-12-02
+
+### Added
+- Frameless, translucent always-on-top Windows network HUD (`PySide6` + Win32 `HWND_TOPMOST` / `SWP_NOACTIVATE`).
+- Expanded HUD and Compact Floating Bar modes with double-click toggling and screen-edge snapping.
+- Real-time download/upload throughput, peak speed tracking, session totals, and 60-second anti-aliased dual-trace sparkline graph.
+- Native Windows `IcmpSendEcho` background ping, jitter, and packet-loss monitoring with TCP fallback.
+- Active adapter detection, local IPv4, link speed, Wi-Fi SSID & signal percentage, and active socket count.
+- Click-Through (Ghost) mode toggleable via tray menu and global hotkey `Ctrl+Alt+Shift+T`.
+- System tray integration with live telemetry tooltip, opacity presets, `Bytes/s` vs `Bits/s` unit switcher, interface selector, clipboard copy, and session reset.
+- Standalone Windows executable builder (`build_exe.py`) with multi-resolution `.ico` generation, `%APPDATA%` config persistence, single-instance lock, and **Run on Windows Startup** toggle.
+- Headless CLI mode (`cli.py`) and GitHub Actions pipelines for CI, automated Windows `.exe` Releases, GitHub Pages, and GHCR container packaging.
